@@ -132,9 +132,9 @@
   .chip.on{background:var(--primary);border-color:var(--primary);color:#fff}
 
   /* daftar checkbox pelanggaran (gaya CAPELAS awal) */
-  .cklist{border:1.5px solid #cbd5e1;border-radius:14px;max-height:250px;overflow:auto;padding:4px}
-  .ck{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 10px;border-radius:10px;border:1.5px solid transparent;font-size:13.5px;font-weight:600;color:var(--ink-2);cursor:pointer}
-  .ck input{width:20px;height:20px;accent-color:var(--primary);flex-shrink:0}
+  .cklist{border:1.5px solid #cbd5e1;border-radius:12px;max-height:200px;overflow:auto;padding:4px}
+  .ck{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:36px;padding:5px 10px;margin-bottom:2px;border-radius:8px;border:1.5px solid transparent;font-size:12.5px;font-weight:600;color:var(--ink-2);cursor:pointer}
+  .ck input{width:18px;height:18px;accent-color:var(--primary);flex-shrink:0}
   .ck small{color:var(--muted);font-weight:700;margin-left:6px}
   .ck.on{background:var(--gold-soft);border-color:var(--gold)}
   .ready{display:inline-block;margin-top:8px;font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:7px;background:#f1f5f9;color:var(--muted)}
@@ -572,13 +572,15 @@ function sukses(r,d){
   renderHariIni();
   hapusSiswa(); $('ket').value=''; S.jenis=[];
   document.querySelectorAll('#listJenis input').forEach(function(c){c.checked=false; c.parentNode.classList.remove('on');});
-  S.rekap=null;
+  S.rekap=null; S.rekapSem=null;
   muatKpi();
 }
 function bacaHariIni(){ try{ var o=JSON.parse(localStorage.getItem('capelas_hariini')||'null'); if(o&&o.tgl===isoTgl(new Date())) return o.list; }catch(e){} return []; }
-function renderHariIni(){
-  var l=bacaHariIni(); $('jmlHariIni').textContent=l.length?l.length+' siswa':''; if(!l.length) return;
-  $('listHariIni').innerHTML=l.map(function(x){return '<li><span><b>'+esc(x.n)+'</b><br><span class="muted">'+esc(x.k)+' · '+esc(x.t)+'</span></span><span class="muted">'+esc(x.j)+'</span></li>';}).join('');
+function renderHariIni(semua){
+  var all=bacaHariIni(); $('jmlHariIni').textContent=all.length?all.length+' catatan':''; if(!all.length) return;
+  var l=semua?all:all.slice(0,2);
+  $('listHariIni').innerHTML=l.map(function(x){return '<li><span><b>'+esc(x.n)+'</b><br><span class="muted">'+esc(x.k)+' · '+esc(x.t)+'</span></span><span class="muted">'+esc(x.j)+'</span></li>';}).join('')+
+    (all.length>2?'<li style="justify-content:center;border-top:0"><button class="btn-ghost" style="padding:6px 12px;font-size:12px" onclick="renderHariIni('+(!semua)+')">'+(semua?'Tampilkan 2 terakhir':'Lihat semua ('+all.length+')')+'</button></li>':'');
 }
 
 /* ---------- KARTU RINGKASAN (halaman utama, semester ini) ---------- */
@@ -586,6 +588,7 @@ function muatKpi(){
   api('rekap',{}).then(function(r){
     if(!r.ok) return;
     S.rekapSem=r; renderKpi(r);
+    if(!$('pageAnalisis').classList.contains('hidden')){ renderPersen(); renderTelat(); }
   });
 }
 function renderKpi(r){
@@ -615,8 +618,9 @@ function bukaTab(t){
   S.tab=t;
   document.querySelectorAll('#tabs button').forEach(function(b){ b.classList.toggle('on',b.dataset.tab===t); });
   ['kasus','persen','telat','detail'].forEach(function(x){ $('tab-'+x).classList.toggle('hidden',x!==t); });
-  $('barFilter').classList.toggle('hidden',t==='detail'); $('periodeTxt').classList.toggle('hidden',t==='detail');
-  if(t==='persen' && S.rekap) gambarPie();
+  $('barFilter').classList.toggle('hidden',t!=='kasus'); $('periodeTxt').classList.toggle('hidden',t!=='kasus');
+  if((t==='persen'||t==='telat') && !S.rekapSem) muatSemester();
+  if(t==='persen' && S.rekapSem) gambarPie();
 }
 function rentang(){
   var now=new Date(), p=$('fPeriode').value, sampai=isoTgl(now), dari;
@@ -628,25 +632,33 @@ function rentang(){
 }
 function muatRekap(){
   var rg=rentang();
-  ['kasus','persen','telat'].forEach(function(x){ $('tab-'+x).innerHTML=loading('Memuat data…'); });
+  $('tab-kasus').innerHTML=loading('Memuat data…');
   api('rekap',{dari:rg.dari,sampai:rg.sampai}).then(function(r){
-    if(!r.ok){ ['kasus','persen','telat'].forEach(function(x){ $('tab-'+x).innerHTML='<div class="empty">❌ '+esc(r.pesan)+'<br><br><button class="btn-ghost" onclick="muatRekap()">Coba lagi</button></div>'; }); return; }
-    pakaiRekap(r);
+    if(!r.ok){ ['kasus'].forEach(function(x){ $('tab-'+x).innerHTML='<div class="empty">❌ '+esc(r.pesan)+'<br><br><button class="btn-ghost" onclick="muatRekap()">Coba lagi</button></div>'; }); return; }
     if($('fPeriode').value==='semester'){ S.rekapSem=r; renderKpi(r); }
+    pakaiRekap(r);
   });
 }
 function pakaiRekap(r){
   S.rekap=r;
   $('periodeTxt').textContent='Periode '+fmtTgl(r.dari)+' – '+fmtTgl(r.sampai);
-  $('printPeriode').textContent=fmtTgl(r.dari,true)+' s/d '+fmtTgl(r.sampai,true);
-  renderKasus(r); renderPersen(r); renderTelat(r);
+  renderKasus(r);
+  if(S.rekapSem){ renderPersen(); renderTelat(); }
+}
+// Persentase & Terlambat selalu memakai data semester ini
+function muatSemester(){
+  ['persen','telat'].forEach(function(x){ $('tab-'+x).innerHTML=loading('Memuat data…'); });
+  api('rekap',{}).then(function(r){
+    if(!r.ok){ ['persen','telat'].forEach(function(x){ $('tab-'+x).innerHTML='<div class="empty">❌ '+esc(r.pesan)+'<br><br><button class="btn-ghost" onclick="muatSemester()">Coba lagi</button></div>'; }); return; }
+    S.rekapSem=r; renderKpi(r); renderPersen(); renderTelat();
+  });
 }
 function cetak(judul, ttd){
   var now=new Date(), tgl=now.toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'});
   $('printJudul').textContent=judul;
   if(S.init) $('printSekolah').textContent=S.init.sekolah;
-  if(S.tab==='detail') $('printPeriode').textContent='Dicetak '+tgl;
-  else if(S.rekap) $('printPeriode').textContent='Periode '+fmtTgl(S.rekap.dari,true)+' s/d '+fmtTgl(S.rekap.sampai,true);
+  var rp = S.tab==='kasus' ? S.rekap : S.rekapSem;
+  $('printPeriode').textContent = (S.tab==='detail' || !rp) ? '' : 'Periode '+fmtTgl(rp.dari,true)+' s/d '+fmtTgl(rp.sampai,true);
   $('printTtd').innerHTML=(ttd?'<div class="ttd-grid"><div>Mengetahui,<br>Wali Kelas<div class="gap"></div>( ................................ )</div>'+
       '<div>Kepanjen, '+esc(tgl)+'<br>Koordinator Tata Tertib<div class="gap"></div>( ................................ )</div></div>':'')+
     '<div class="cetak-info">Dicetak dari CAPELAS oleh '+esc(S.guru||'-')+' · '+esc(tgl)+' '+jamStr(now)+'</div>';
@@ -666,7 +678,7 @@ function renderKasus(r){
 /* ---- TAB 2: PERSENTASE (pie per jurusan) ---- */
 function renderPersen(){
   $('tab-persen').innerHTML=
-    '<div style="display:flex;justify-content:flex-end;margin-bottom:10px" class="no-print"><button class="btn-pdf" onclick="cetak(\'PERSENTASE PELANGGARAN PER JURUSAN\')">🖨️ Cetak PDF</button></div>'+
+    '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px" class="no-print"><span class="muted">Semester ini · sejak '+esc(fmtTgl(S.rekapSem.dari))+'</span><button class="btn-pdf" onclick="cetak(\'PERSENTASE PELANGGARAN PER JURUSAN\')">🖨️ Cetak PDF</button></div>'+
     '<div class="card"><div class="print-only" style="font-weight:800;font-size:13px;margin-bottom:6px">Pelanggaran per jurusan</div><div class="ttl"><h3>📊 Persentase pelanggaran per jurusan</h3></div><div class="pie"><canvas id="pieSemua" role="img" aria-label="Persentase pelanggaran per jurusan"></canvas></div><div id="tblSemua"></div></div>'+
     '<div class="card"><div class="print-only" style="font-weight:800;font-size:13px;margin-bottom:6px">Keterlambatan per jurusan</div><div class="ttl"><h3>📊 Persentase keterlambatan per jurusan</h3></div><div class="pie"><canvas id="pieTelat" role="img" aria-label="Persentase keterlambatan per jurusan"></canvas></div><div id="tblTelat"></div></div>';
   if(S.tab==='persen') gambarPie();
@@ -687,7 +699,7 @@ var pieLabel={ id:'pieLabel', afterDatasetsDraw:function(ch){
 }};
 function gambarPie(coba){
   if(!window.Chart){ if((coba||0)<30) setTimeout(function(){gambarPie((coba||0)+1);},300); else ['pieSemua','pieTelat'].forEach(function(id){ if($(id)) $(id).parentNode.innerHTML='<div class="empty">Grafik gagal dimuat (periksa koneksi).</div>'; }); return; }
-  var r=S.rekap; if(!r||!$('pieSemua')) return;
+  var r=S.rekapSem; if(!r||!$('pieSemua')) return;
   [['pieSemua',r.jurusanSemua,'tblSemua','kasus'],['pieTelat',r.jurusanTerlambat,'tblTelat','siswa terlambat']].forEach(function(x){
     var d=dataJurusan(x[1]), tot=d.reduce(function(a,b){return a+b.v;},0);
     if(S.charts[x[0]]) S.charts[x[0]].destroy();
@@ -706,17 +718,17 @@ function gambarPie(coba){
 }
 
 /* ---- TAB 3: TERLAMBAT (infografis) ---- */
-function renderTelat(r){
+function renderTelat(){
   $('tab-telat').innerHTML=
     '<div class="info-card"><div class="head"><span class="info-title">🚨 Top Siswa Terlambat</span><button class="btn-pdf no-print" onclick="cetak(\'TOP SISWA TERLAMBAT\')">🖨️ Cetak PDF</button></div>'+
     '<div class="fchips no-print" id="fStatus">'+['semua','teguran','bk','ortu'].map(function(k){
       return '<button data-s="'+k+'" class="'+(S.fStatus===k?'on':'')+'">'+({semua:'Semua',teguran:'⚠ Panggil WK',bk:'❗ Panggil BK',ortu:'⛔ Panggil Ortu'}[k])+'</button>'; }).join('')+'</div>'+
-    '<div id="listTelat" class="scroll-telat"></div><div class="note-w no-print" id="noteTelat"></div></div>';
+    '<div class="note-w no-print" style="margin:-4px 0 10px;text-align:left">Semester ini · sejak '+esc(fmtTgl(S.rekapSem.dari))+'</div><div id="listTelat" class="scroll-telat"></div><div class="note-w no-print" id="noteTelat"></div></div>';
   $('fStatus').querySelectorAll('button').forEach(function(b){ b.onclick=function(){ S.fStatus=b.dataset.s; $('fStatus').querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x===b);}); listTelat(); }; });
   listTelat();
 }
 function listTelat(){
-  var rows=S.rekap.siswa.filter(function(s){ return S.fStatus==='semua'||s.status.kode===S.fStatus; }).slice(0,50);
+  var rows=S.rekapSem.siswa.filter(function(s){ return S.fStatus==='semua'||s.status.kode===S.fStatus; }).slice(0,50);
   $('noteTelat').textContent = rows.length>10 ? 'Menampilkan '+rows.length+' siswa · geser daftar untuk melihat lainnya' : '';
   $('listTelat').innerHTML=rows.length?rows.map(function(s,i){
     var ic={ortu:'⛔',bk:'❗',teguran:'⚠️'}[s.status.kode]||'👤';
