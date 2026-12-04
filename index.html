@@ -121,6 +121,8 @@
   .ck input{width:20px;height:20px;accent-color:var(--primary);flex-shrink:0}
   .ck small{color:var(--muted);font-weight:700;margin-left:6px}
   .ck.on{background:var(--gold-soft);border-color:var(--gold)}
+  .ready{display:inline-block;margin-top:8px;font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:7px;background:#f1f5f9;color:var(--muted)}
+  .ready.ok{background:var(--ok-bg);color:var(--ok);border:1px solid #bbf7d0}
 
   /* hari ini */
   .today h4{margin:0 0 8px;font-size:13.5px;display:flex;justify-content:space-between}
@@ -244,39 +246,16 @@
       </button>
     </div>
 
-    <div class="clock">
-      <div><div class="tm" id="jamNow">--:--</div><div class="dt" id="tglNow">-</div></div>
-      <div class="st" id="statusJam"><span class="spin d"></span></div>
-    </div>
-
     <div class="card">
-      <div class="seg" id="mode">
-        <button data-mode="telat" class="on">⏰ Terlambat</button>
-        <button data-mode="lain">📋 Pelanggaran Lain</button>
-      </div>
-
       <div class="field search">
         <label class="lbl" for="qSiswa">Cari data siswa <span class="req">*</span></label>
         <input class="inp" id="qSiswa" placeholder="Ketik nama atau NISN siswa 🔍" autocomplete="off" inputmode="search" enterkeyhint="search">
         <div class="sugg hidden" id="suggSiswa"></div>
+        <div class="ready" id="statusDb"><span class="spin d"></span> Menghubungkan database…</div>
         <div id="siswaTerpilih"></div>
       </div>
 
-      <div id="formTelat">
-        <div class="field">
-          <label class="lbl" for="jamDatang">Jam datang</label>
-          <div style="display:flex;gap:10px;align-items:center">
-            <input class="inp" type="time" id="jamDatang" style="max-width:140px">
-            <div style="font-size:13px" id="infoMenit"></div>
-          </div>
-        </div>
-        <div class="field">
-          <span class="lbl">Alasan terlambat</span>
-          <div class="chips" id="chipAlasan"></div>
-        </div>
-      </div>
-
-      <div id="formLain" class="hidden field">
+      <div class="field">
         <span class="lbl">Jenis pelanggaran <span class="req">*</span></span>
         <div class="cklist" id="listJenis"></div>
       </div>
@@ -353,7 +332,7 @@ var JURUSAN = [
   { k:'TKJ', c:'#ea580c' }, { k:'TSM', c:'#16a34a' }
 ];
 
-var S = { init:null, guru:'', mode:'telat', siswa:null, alasan:'', jenis:[], rekap:null, charts:{}, jamDiubah:false, tab:'kasus', fStatus:'semua' };
+var S = { init:null, guru:'', siswa:null, jenis:[], rekap:null, charts:{}, tab:'kasus', fStatus:'semua' };
 
 /* ---------- util ---------- */
 function $(id){ return document.getElementById(id); }
@@ -395,13 +374,10 @@ function tutupModal(){ $('ovl').classList.add('hidden'); }
  * MULAI
  * ======================================================================= */
 document.addEventListener('DOMContentLoaded', function(){
-  document.querySelectorAll('#mode button').forEach(function(b){ b.onclick=function(){ setMode(b.dataset.mode); }; });
   document.querySelectorAll('#tabs button').forEach(function(b){ b.onclick=function(){ bukaTab(b.dataset.tab); }; });
-  $('jamDatang').addEventListener('input', function(){ S.jamDiubah=true; infoMenit(); });
   $('fPeriode').onchange=function(){ muatRekap(); };
   pasangCari('qSiswa','suggSiswa', pilihSiswa);
   pasangCari('qRiwayat','suggRiwayat', function(s){ muatRiwayat(s.nisn); });
-  setInterval(tickJam,1000); tickJam();
   renderHariIni();
   window.addEventListener('popstate', function(){ tampilHalaman(location.hash==='#analisis'?'analisis':'form'); });
   if(location.hash==='#analisis') history.replaceState(null,'',location.pathname);
@@ -411,49 +387,23 @@ document.addEventListener('DOMContentLoaded', function(){
 
 function muatInit(){
   api('init').then(function(r){
-    if(!r.ok){ modal({ic:'📡',judul:'Gagal memuat data',pesan:r.pesan,ok:'Coba lagi',onOk:muatInit}); return; }
+    if(!r.ok){ $('statusDb').textContent='✕ Gagal terhubung ke database'; modal({ic:'📡',judul:'Gagal memuat data',pesan:r.pesan,ok:'Coba lagi',onOk:muatInit}); return; }
     S.init=r;
     $('hdrJudul').textContent=judulSekolah(r.sekolah);
-    $('chipAlasan').innerHTML=r.alasan.map(function(a){return '<button type="button" class="chip" data-v="'+esc(a)+'">'+esc(a)+'</button>';}).join('');
-    $('chipAlasan').querySelectorAll('.chip').forEach(function(c){ c.onclick=function(){
-      var on=!c.classList.contains('on'); $('chipAlasan').querySelectorAll('.chip').forEach(function(x){x.classList.remove('on');});
-      if(on){ c.classList.add('on'); S.alasan=c.dataset.v; } else S.alasan='';
-    }; });
-    var lain=r.jenis.filter(function(j){return j.jenis!=='TERLAMBAT';});
-    $('listJenis').innerHTML=lain.map(function(j,i){
-      return '<label class="ck" for="ck'+i+'"><span>'+esc(j.jenis)+'<small>'+j.poin+' poin</small></span><input type="checkbox" id="ck'+i+'" value="'+esc(j.jenis)+'"></label>';
+    if(!r.jenis.length) $('listJenis').innerHTML='<div class="empty">Tidak ada jenis pelanggaran aktif di DB_PELANGGARAN.</div>';
+    else $('listJenis').innerHTML=r.jenis.map(function(j,i){
+      return '<label class="ck" for="ck'+i+'"><span>'+esc(j.jenis)+'</span><input type="checkbox" id="ck'+i+'" value="'+esc(j.jenis)+'"></label>';
     }).join('');
     $('listJenis').querySelectorAll('input').forEach(function(cb){ cb.onchange=function(){
       cb.parentNode.classList.toggle('on',cb.checked);
       S.jenis=Array.prototype.map.call($('listJenis').querySelectorAll('input:checked'),function(x){return x.value;});
     }; });
-    if(!lain.length) document.querySelector('#mode [data-mode="lain"]').classList.add('hidden');
-    tickJam(); cekGuru();
+    $('statusDb').className='ready ok';
+    $('statusDb').textContent='✓ Database siap · Masuk '+r.jamMasuk+' (+'+r.toleransi+' mnt)';
+    cekGuru();
   });
 }
 function judulSekolah(s){ return String(s||'').toLowerCase().replace(/\b\w/g,function(c){return c.toUpperCase();}).replace(/\bSmk\b/,'SMK'); }
-
-/* ---------- JAM ---------- */
-function tickJam(){
-  var now=new Date();
-  $('jamNow').textContent=jamStr(now)+':'+pad(now.getSeconds());
-  $('tglNow').textContent=now.toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long'});
-  if(!S.jamDiubah) $('jamDatang').value=jamStr(now);
-  if(S.init){
-    var l=keMenit(jamStr(now))-keMenit(S.init.jamMasuk), el=$('statusJam');
-    el.className='st'+(l>S.init.toleransi&&l<=240?' late':(l>=0&&l<=S.init.toleransi?' tol':''));
-    el.innerHTML = l<0 ? 'Masuk '+esc(S.init.jamMasuk)+'<br>'+(-l)+' menit lagi'
-      : l<=S.init.toleransi ? 'Toleransi<br>s/d '+esc(tambahMenit(S.init.jamMasuk,S.init.toleransi))
-      : l>240 ? 'Jam masuk<br>'+esc(S.init.jamMasuk) : 'Lewat<br>'+l+' menit';
-  }
-  infoMenit();
-}
-function tambahMenit(j,m){ var t=keMenit(j)+m; return pad(Math.floor(t/60)%24)+':'+pad(t%60); }
-function infoMenit(){
-  if(!S.init) return; var v=$('jamDatang').value; if(!v){ $('infoMenit').textContent=''; return; }
-  var m=keMenit(v)-keMenit(S.init.jamMasuk);
-  $('infoMenit').innerHTML = m<=0 ? '<span class="muted">Tidak terlambat</span>' : m<=S.init.toleransi ? '<b style="color:var(--warn)">'+m+' mnt (toleransi)</b>' : '<b style="color:var(--crit)">Terlambat '+m+' menit</b>';
-}
 
 /* ---------- GURU ---------- */
 function cekGuru(){
@@ -475,13 +425,6 @@ function bukaLogin(){
     $('listGuru').querySelectorAll('button').forEach(function(b){ b.onclick=function(){ setGuru(b.dataset.g); tutupModal(); toast('Selamat bertugas, '+b.dataset.g); }; });
   };
   $('qGuru').oninput=function(){ render(this.value); }; render('');
-}
-
-/* ---------- MODE ---------- */
-function setMode(m){
-  S.mode=m;
-  document.querySelectorAll('#mode button').forEach(function(b){ b.classList.toggle('on',b.dataset.mode===m); });
-  $('formTelat').classList.toggle('hidden',m!=='telat'); $('formLain').classList.toggle('hidden',m!=='lain');
 }
 
 /* ---------- CARI SISWA (di server, maks 10 hasil) ---------- */
@@ -516,13 +459,8 @@ function simpan(paksa){
   if(!S.guru){ bukaLogin(); return; }
   if(!S.siswa){ modal({ic:'⚠️',judul:'Pilih siswa',pesan:'Ketik nama atau NISN, lalu ketuk nama siswa dari daftar.'}); return; }
   var d={pelapor:S.guru,nisn:S.siswa.nisn,keterangan:$('ket').value.trim(),paksa:!!paksa};
-  if(S.mode==='telat'){
-    if(!$('jamDatang').value){ modal({ic:'⚠️',judul:'Jam datang kosong',pesan:'Isi jam datang siswa.'}); return; }
-    d.jenis=['TERLAMBAT']; d.jamDatang=$('jamDatang').value; d.alasan=S.alasan;
-  } else {
-    if(!S.jenis.length){ modal({ic:'⚠️',judul:'Pilih pelanggaran',pesan:'Centang minimal satu jenis pelanggaran.'}); return; }
-    d.jenis=S.jenis.slice();
-  }
+  if(!S.jenis.length){ modal({ic:'⚠️',judul:'Pilih pelanggaran',pesan:'Centang minimal satu jenis pelanggaran.'}); return; }
+  d.jenis=S.jenis.slice();
   var btn=$('btnSimpan'); btn.disabled=true; btn.innerHTML='<span class="spin"></span> Menyimpan…';
   api('simpan',d,true).then(function(r){
     btn.disabled=false; btn.textContent='KIRIM LAPORAN';
@@ -537,14 +475,13 @@ function simpan(paksa){
 function sukses(r,d){
   var st=r.status||{}, info=r.pesan.replace(/^Tersimpan: [^)]*\)\s*/,''); info=info?info.charAt(0).toUpperCase()+info.slice(1):'';
   var html='<b>'+esc(r.siswa.nama)+'</b><br>'+esc(r.siswa.kelas)+(info?'<br><br>'+esc(info):'')+
-    '<br><br>Terlambat semester ini: <b>'+(st.terlambat||0)+'×</b> '+badge(st);
+    '<br><br>Terlambat semester ini: <b>'+(st.terlambat||0)+'×</b> '+badge(st)+(r.poin?'<br><span class="muted">Poin laporan ini: '+r.poin+'</span>':'');
   if(st.kode&&st.kode!=='aman') html+='<br><br><span class="muted">'+({teguran:'Siswa perlu diberi teguran.',bk:'Siswa perlu dirujuk ke BK.',ortu:'Orang tua siswa perlu dipanggil.'}[st.kode]||'')+'</span>';
   modal({ic:'✅',judul:'Laporan terkirim',html:html,ok:'Lanjut'});
-  var l=bacaHariIni(); l.unshift({j:d.jamDatang||jamStr(new Date()),n:r.siswa.nama,k:r.siswa.kelas,t:d.jenis.join(', ')});
+  var l=bacaHariIni(); l.unshift({j:jamStr(new Date()),n:r.siswa.nama,k:r.siswa.kelas,t:d.jenis.join(', ')});
   try{ localStorage.setItem('capelas_hariini',JSON.stringify({tgl:isoTgl(new Date()),list:l.slice(0,50)})); }catch(e){}
   renderHariIni();
-  hapusSiswa(); $('ket').value=''; S.alasan=''; S.jenis=[]; S.jamDiubah=false; tickJam();
-  document.querySelectorAll('#chipAlasan .chip').forEach(function(c){c.classList.remove('on');});
+  hapusSiswa(); $('ket').value=''; S.jenis=[];
   document.querySelectorAll('#listJenis input').forEach(function(c){c.checked=false; c.parentNode.classList.remove('on');});
   S.rekap=null;
 }
