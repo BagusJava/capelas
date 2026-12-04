@@ -3,7 +3,7 @@
  * - Data dari Apps Script TIDAK pernah di-cache: selalu data terbaru.
  * Naikkan VERSI setiap kali index.html diubah agar HP guru mendapat versi baru.
  */
-var VERSI = 'capelas-v4.0.0';
+var VERSI = 'capelas-v4.1.0';
 var SHELL = ['/', '/index.html', '/manifest.json'];
 
 self.addEventListener('install', function (e) {
