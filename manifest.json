@@ -1,15 +1,26 @@
 {
-  "name": "CAPELAS Kanesa",
+  "name": "CAPELAS - Catatan Pelanggaran Siswa",
   "short_name": "CAPELAS",
+  "description": "Catatan keterlambatan & pelanggaran siswa SMK Negeri 1 Kepanjen",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
-  "background_color": "#ffffff",
+  "orientation": "portrait",
+  "background_color": "#f1f5f9",
   "theme_color": "#1e3a8a",
+  "lang": "id",
   "icons": [
     {
-      "src": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgj1MCYBk7PuDTLqxNcm-U56JIssIzXEdxTzFGSzf02hQ6XXw1BMGZjG6XuGllt2F2eRYniqDadJsFkxmz5C0xufhIFAANUtHb32ZKSpanI4R0SUAPoknpf8VhZ8iBb3z9w-3lDRJ0RNPw/s320/LogoKanesa-smknegeri1kepanjen.png",
+      "src": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgj1MCYBk7PuDTLqxNcm-U56JIssIzXEdxTzFGSzf02hQ6XXw1BMGZjG6XuGllt2F2eRYniqDadJsFkxmz5C0xufhIFAANUtHb32ZKSpanI4R0SUAPoknpf8VhZ8iBb3z9w-3lDRJ0RNPw/s192/LogoKanesa-smknegeri1kepanjen.png",
       "sizes": "192x192",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgj1MCYBk7PuDTLqxNcm-U56JIssIzXEdxTzFGSzf02hQ6XXw1BMGZjG6XuGllt2F2eRYniqDadJsFkxmz5C0xufhIFAANUtHb32ZKSpanI4R0SUAPoknpf8VhZ8iBb3z9w-3lDRJ0RNPw/s512/LogoKanesa-smknegeri1kepanjen.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
     }
   ]
 }
