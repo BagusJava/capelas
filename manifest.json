@@ -1,13 +1,13 @@
 {
-  "name": "CAPELAS - Catatan Pelanggaran Siswa",
-  "short_name": "CAPELAS",
+  "name": "Capelas - Catatan Pelanggaran Siswa",
+  "short_name": "Capelas",
   "description": "Catatan keterlambatan & pelanggaran siswa SMK Negeri 1 Kepanjen",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#f1f5f9",
-  "theme_color": "#ffffff",
+  "theme_color": "#1e3a8a",
   "lang": "id",
   "icons": [
     {
