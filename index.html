@@ -678,8 +678,8 @@ function renderKasus(r){
 function renderPersen(){
   $('tab-persen').innerHTML=
     '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px" class="no-print"><span class="muted">Semester ini · sejak '+esc(fmtTgl(S.rekapSem.dari))+'</span><button class="btn-pdf" onclick="cetak(\'PERSENTASE PELANGGARAN PER JURUSAN\')">🖨️ Cetak PDF</button></div>'+
-    '<div class="card"><div class="print-only" style="font-weight:800;font-size:13px;margin-bottom:6px">Pelanggaran per jurusan</div><div class="ttl"><h3>📊 Persentase pelanggaran per jurusan</h3></div><div class="pie"><canvas id="pieSemua" role="img" aria-label="Persentase pelanggaran per jurusan"></canvas></div><div id="tblSemua"></div></div>'+
-    '<div class="card"><div class="print-only" style="font-weight:800;font-size:13px;margin-bottom:6px">Keterlambatan per jurusan</div><div class="ttl"><h3>📊 Persentase keterlambatan per jurusan</h3></div><div class="pie"><canvas id="pieTelat" role="img" aria-label="Persentase keterlambatan per jurusan"></canvas></div><div id="tblTelat"></div></div>';
+    '<div class="card"><div class="print-only" style="font-weight:800;font-size:13px;margin-bottom:6px">Keterlambatan per jurusan</div><div class="ttl"><h3>📊 Persentase keterlambatan per jurusan</h3></div><div class="pie"><canvas id="pieTelat" role="img" aria-label="Persentase keterlambatan per jurusan"></canvas></div><div id="tblTelat"></div></div>'+
+    '<div class="card"><div class="print-only" style="font-weight:800;font-size:13px;margin-bottom:6px">Pelanggaran per jurusan</div><div class="ttl"><h3>📊 Persentase pelanggaran per jurusan</h3></div><div class="pie"><canvas id="pieSemua" role="img" aria-label="Persentase pelanggaran per jurusan"></canvas></div><div id="tblSemua"></div></div>';
   if(S.tab==='persen') gambarPie();
 }
 function dataJurusan(obj){
