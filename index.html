@@ -305,7 +305,6 @@
       </button>
     </div>
 
-    <div class="kpi" id="kpi"><div class="kpi-c c1"><div class="cir"><div class="v">…</div></div><div class="k">&nbsp;</div></div><div class="kpi-c c2"><div class="cir"><div class="v">…</div></div><div class="k">&nbsp;</div></div><div class="kpi-c c3"><div class="cir"><div class="v">…</div></div><div class="k">&nbsp;</div></div><div class="kpi-c c4"><div class="cir"><div class="v">…</div></div><div class="k">&nbsp;</div></div></div>
 
     <div class="card">
       <div class="field search">
@@ -587,20 +586,20 @@ function renderHariIni(semua){
 function muatKpi(){
   api('rekap',{}).then(function(r){
     if(!r.ok) return;
-    S.rekapSem=r; renderKpi(r);
+    S.rekapSem=r;
     if(!$('pageAnalisis').classList.contains('hidden')){ renderPersen(); renderTelat(); }
   });
 }
-function renderKpi(r){
+function kpiHtml(r){
   var item=[
     ['c1','⏰', r.terlambatHariIni, 'Hari Ini'],
     ['c2','⚠️', r.ringkasStatus.teguran, 'Panggil WK'],
     ['c3','❗', r.ringkasStatus.bk, 'Panggil BK'],
     ['c4','⛔', r.ringkasStatus.ortu, 'Panggil Ortu']
   ];
-  $('kpi').innerHTML=item.map(function(x){
+  return '<div class="kpi no-print">'+item.map(function(x){
     return '<div class="kpi-c '+x[0]+'"><div class="cir"><div class="ic">'+x[1]+'</div><div class="v">'+esc(x[2])+'</div></div><div class="k">'+esc(x[3])+'</div></div>';
-  }).join('');
+  }).join('')+'</div>';
 }
 
 /* =========================================================================
@@ -635,7 +634,7 @@ function muatRekap(){
   $('tab-kasus').innerHTML=loading('Memuat data…');
   api('rekap',{dari:rg.dari,sampai:rg.sampai}).then(function(r){
     if(!r.ok){ ['kasus'].forEach(function(x){ $('tab-'+x).innerHTML='<div class="empty">❌ '+esc(r.pesan)+'<br><br><button class="btn-ghost" onclick="muatRekap()">Coba lagi</button></div>'; }); return; }
-    if($('fPeriode').value==='semester'){ S.rekapSem=r; renderKpi(r); }
+    if($('fPeriode').value==='semester'){ S.rekapSem=r; }
     pakaiRekap(r);
   });
 }
@@ -650,7 +649,7 @@ function muatSemester(){
   ['persen','telat'].forEach(function(x){ $('tab-'+x).innerHTML=loading('Memuat data…'); });
   api('rekap',{}).then(function(r){
     if(!r.ok){ ['persen','telat'].forEach(function(x){ $('tab-'+x).innerHTML='<div class="empty">❌ '+esc(r.pesan)+'<br><br><button class="btn-ghost" onclick="muatSemester()">Coba lagi</button></div>'; }); return; }
-    S.rekapSem=r; renderKpi(r); renderPersen(); renderTelat();
+    S.rekapSem=r; renderPersen(); renderTelat();
   });
 }
 function cetak(judul, ttd){
@@ -668,7 +667,7 @@ function cetak(judul, ttd){
 /* ---- TAB 1: KASUS ---- */
 function renderKasus(r){
   var top=r.jenis.slice(0,10);
-  $('tab-kasus').innerHTML=
+  $('tab-kasus').innerHTML=kpiHtml(r)+
     '<div class="card"><div class="ttl"><h3>🔥 Top 10 Pelanggaran</h3><button class="btn-pdf no-print" onclick="cetak(\'TOP 10 PELANGGARAN SISWA\')">🖨️ Cetak PDF</button></div>'+
     (top.length?top.map(function(x,i){ return '<div class="top-item"><div class="n">'+(i+1)+'. '+esc(x.jenis)+'</div><div class="pill">'+x.jumlah+' Kasus</div></div>'; }).join('')
       :'<div class="empty">Belum ada data pelanggaran pada periode ini.</div>')+'</div>'+
@@ -728,7 +727,7 @@ function renderTelat(){
   listTelat();
 }
 function listTelat(){
-  var rows=S.rekapSem.siswa.filter(function(s){ return S.fStatus==='semua'||s.status.kode===S.fStatus; }).slice(0,50);
+  var rows=S.rekapSem.siswa.filter(function(s){ return S.fStatus==='semua'||s.status.kode===S.fStatus; }).slice(0,100);
   $('noteTelat').textContent = rows.length>10 ? 'Menampilkan '+rows.length+' siswa · geser daftar untuk melihat lainnya' : '';
   $('listTelat').innerHTML=rows.length?rows.map(function(s,i){
     var ic={ortu:'⛔',bk:'❗',teguran:'⚠️'}[s.status.kode]||'👤';
